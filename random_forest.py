@@ -14,30 +14,34 @@ from imblearn.under_sampling import RandomUnderSampler
  
 from src.data import load_splits
 from src.evaluate import evaluate
+
+SEED = 42 #fixed seed
  
 #load the training validation and testing data
 X_train, X_val, X_test, y_train, y_val, y_test = load_splits()
  
 #create a folder to store the results
-os.makedirs("results", exist_ok=True)
+os.makedirs("results_random_forest", exist_ok=True)
  
 #create three different training datasets and only apply resampling to the training data
-X_smote, y_smote = SMOTE(random_state=42).fit_resample(X_train, y_train)
-X_under, y_under = RandomUnderSampler(random_state=42).fit_resample(X_train, y_train)
+#oversampling using SMOTE
+#uses ML to create synthetic fraud transactions to create balance 
+X_over, y_over = SMOTE(random_state=SEED).fit_resample(X_train, y_train)
 
+#undersampling using random undersampling
+#keeps all fraud transactions and randomly keeps the same amount of non-fraud transactions
+X_under, y_under = RandomUnderSampler(random_state=SEED).fit_resample(X_train, y_train)
+
+datasets = {"S1 Original": (X_train, y_train), "S2 SMOTE": (X_over, y_over), "S3 Undersample": (X_under, y_under)}
  
-datasets = {"S1 Original": (X_train, y_train), "S2 SMOTE": (X_smote, y_smote), "S3 Undersample": (X_under, y_under)}
- 
-#max_depth values to test for the random forest model
+#max_depth values to test for the random forest model from limited to unlimited depth
 max_depths = [10, 20, None]
-
       
-#thresholds to test (0.01, 0.02, etc to 0.99)   
+#thresholds to test (all: 0.01, 0.02, etc to 0.99)   
 thresholds = np.arange(0.01, 1.00, 0.01)    
  
 results = []     
 
- 
 #ROC and precision-recall plot creation
 roc_fig, roc_ax = plt.subplots()
 pr_fig, pr_ax = plt.subplots()
@@ -48,17 +52,15 @@ for dataset_name, (X, y) in datasets.items():
  
     best_score = -1   
 
- 
     #test diff max_depth values
     for depth in max_depths:
  
         #initialize random forest classifier
-        rfModel = RandomForestClassifier(n_estimators=100, max_depth=depth, n_jobs=-1, random_state=42)
+        rfModel = RandomForestClassifier(n_estimators=100, max_depth=depth, n_jobs=-1, random_state=SEED)
  
         #train model
         rfModel.fit(X, y)
 
- 
         #calculate probability of fraud for validation data
         y_val_prob = rfModel.predict_proba(X_val)[:, 1]
  
