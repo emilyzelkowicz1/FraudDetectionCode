@@ -15,6 +15,8 @@ from imblearn.under_sampling import RandomUnderSampler
 from src.data import load_splits
 from src.evaluate import evaluate
 
+from sklearn.preprocessing import StandardScaler
+
 SEED = 42 #fixed seed
  
 #load the training validation and testing data
@@ -22,6 +24,20 @@ X_train, X_val, X_test, y_train, y_val, y_test = load_splits()
  
 #create a folder to store the results
 os.makedirs("results_random_forest", exist_ok=True)
+
+#SMOTE finds neighbours by distance so the features need to be on the same scale first
+#money columns are very skewed so take ln(1 + x) to shrink the big values
+money = ["amount", "oldbalanceOrg", "newbalanceOrig", "oldbalanceDest", "newbalanceDest"]
+X_train[money] = np.log1p(X_train[money])
+X_val[money] = np.log1p(X_val[money])
+X_test[money] = np.log1p(X_test[money])
+
+#scale all features to mean 0 and std 1 and fit the scaler on the training data only
+scaler = StandardScaler()
+scaler.fit(X_train)
+X_train = pd.DataFrame(scaler.transform(X_train), columns=X_train.columns, index=X_train.index)
+X_val = pd.DataFrame(scaler.transform(X_val), columns=X_val.columns, index=X_val.index)
+X_test = pd.DataFrame(scaler.transform(X_test), columns=X_test.columns, index=X_test.index)
  
 #create three different training datasets and only apply resampling to the training data
 #oversampling using SMOTE
