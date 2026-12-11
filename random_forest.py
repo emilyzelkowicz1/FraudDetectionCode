@@ -23,7 +23,7 @@ SEED = 42 #fixed seed
 X_train, X_val, X_test, y_train, y_val, y_test = load_splits()
  
 #create a folder to store the results
-os.makedirs("results_random_forest", exist_ok=True)
+os.makedirs("results", exist_ok=True)
 
 #SMOTE finds neighbours by distance so the features need to be on the same scale first
 #money columns are very skewed so take ln(1 + x) to shrink the big values

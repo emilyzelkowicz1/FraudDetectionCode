@@ -22,7 +22,7 @@ SEED = 42 #fixed seed
 X_train, X_val, X_test, y_train, y_val, y_test = load_splits()
  
 #create a folder to store the results
-os.makedirs("results_logistic_regression", exist_ok=True)
+os.makedirs("results", exist_ok=True)
 
 #money columns are very skewed so take ln(1 + x) to shrink the big values and make the distribution more balanced
 money = ["amount", "oldbalanceOrg", "newbalanceOrig", "oldbalanceDest", "newbalanceDest"]
