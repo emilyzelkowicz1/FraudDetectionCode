@@ -7,7 +7,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
  
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import (average_precision_score, f1_score, PrecisionRecallDisplay, RocCurveDisplay, ConfusionMatrixDisplay)
+from sklearn.metrics import (average_precision_score, recall_score, PrecisionRecallDisplay, RocCurveDisplay, ConfusionMatrixDisplay)
  
 from imblearn.over_sampling import SMOTE
 from imblearn.under_sampling import RandomUnderSampler
@@ -39,14 +39,16 @@ X_train = pd.DataFrame(scaler.transform(X_train), columns=X_train.columns, index
 X_val = pd.DataFrame(scaler.transform(X_val), columns=X_val.columns, index=X_val.index)
 X_test = pd.DataFrame(scaler.transform(X_test), columns=X_test.columns, index=X_test.index)
  
-#create three different training datasets and only apply resampling to the training data
+#create three different training datasets and only apply resampling to the training data 5% fraud
 #oversampling using SMOTE
-#uses ML to create synthetic fraud transactions to create balance 
-X_over, y_over = SMOTE(random_state=SEED).fit_resample(X_train, y_train)
+#uses ML to create synthetic fraud transactions to create balance
+target_fraud_share = 0.05 
+sampling_ratio = target_fraud_share / (1 - target_fraud_share) 
+X_over, y_over = SMOTE(random_state=SEED, sampling_strategy=sampling_ratio).fit_resample(X_train, y_train)
 
 #undersampling using random undersampling
-#keeps all fraud transactions and randomly keeps the same amount of non-fraud transactions
-X_under, y_under = RandomUnderSampler(random_state=SEED).fit_resample(X_train, y_train)
+#keeps all fraud transactions and randomly remove legitimate transactions untill the fraud share is 5%
+X_under, y_under = RandomUnderSampler(random_state=SEED, sampling_strategy=sampling_ratio).fit_resample(X_train, y_train)
 
 datasets = {"S1 Original": (X_train, y_train), "S2 SMOTE": (X_over, y_over), "S3 Undersample": (X_under, y_under)}
  
@@ -93,13 +95,11 @@ for dataset_name, (X, y) in datasets.items():
     #get validation probabilities from the best model
     y_val_prob = best_model.predict_proba(X_val)[:, 1]
  
-    #calc F1 score on validation data for each threshold
-    f1_scores = []
-    for t in thresholds:
-        f1_scores.append(f1_score(y_val, y_val_prob >= t))
+    #calc recall on validation data for each threshold
+    recall_scores = np.array([recall_score(y_val, y_val_prob >= t, zero_division=0) for t in thresholds])
  
-    #find threshold with the highest F1 score
-    best_threshold = thresholds[np.argmax(f1_scores)]
+    #choose the highest threshold that still achieves maximum recall 
+    best_threshold = thresholds[recall_scores == recall_scores.max()][-1] #last threshold with max recall
  
     print("Best threshold =", round(best_threshold, 2))
  
@@ -146,4 +146,4 @@ results_table = pd.DataFrame(results)
 results_table.to_csv("results/random_forest_results.csv", index=False)
  
 #display eval results
-print(results_table[["scenario", "threshold", "recall", "precision", "f1", "pr_auc"]].round(4))
+print(results_table[["scenario", "threshold", "TP", "FP", "recall", "precision", "f1", "pr_auc"]].round(4))

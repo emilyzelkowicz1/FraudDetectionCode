@@ -7,7 +7,7 @@ NAMES = ["X_train", "X_val", "X_test", "y_train", "y_val", "y_test"]
 def load_and_clean(path="data/raw/paysim.csv"):
 
     df = pd.read_csv(path, nrows=1_048_575) #first 1,048,575 rows
-    assert df.isna().sum().sum() == 0 #check that therre are no missing values
+    assert df.isna().sum().sum() == 0 #check that there are no missing values
 
     #drop IDs as they are not relevant and its own fraud flag as that is what we are classifying
     df = df.drop(columns=["nameOrig", "nameDest", "isFlaggedFraud"])
